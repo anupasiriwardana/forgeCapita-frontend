@@ -218,7 +218,16 @@ export function ApplicationsTab({ selfAddress }: { selfAddress: string }) {
       ),
     },
     { key: "wallet", header: "Wallet", cell: (a) => <AddressChip address={a.walletAddress} /> },
-    { key: "status", header: "Status", cell: (a) => <StatusPill tone={toneFromBadge(badgeClass(a.status))}>{statusLabel(a.status)}</StatusPill> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (a) => (
+        <div className="inline-actions">
+          <StatusPill tone={toneFromBadge(badgeClass(a.status))}>{statusLabel(a.status)}</StatusPill>
+          {a.autoApproved && <StatusPill tone="info">Auto-approved</StatusPill>}
+        </div>
+      ),
+    },
     { key: "created", header: "Submitted", numeric: true, cell: (a) => <RelativeTime iso={a.createdAt} /> },
     {
       key: "actions",
@@ -307,7 +316,10 @@ export function ApplicationsTab({ selfAddress }: { selfAddress: string }) {
               )}
               <dl className="admin-detail">
                 <Row label="Status">
-                  <StatusPill tone={toneFromBadge(badgeClass(detail.status))}>{statusLabel(detail.status)}</StatusPill>
+                  <span className="inline-actions">
+                    <StatusPill tone={toneFromBadge(badgeClass(detail.status))}>{statusLabel(detail.status)}</StatusPill>
+                    {detail.autoApproved && <StatusPill tone="info">Auto-approved</StatusPill>}
+                  </span>
                 </Row>
                 <Row label="Submitted">{new Date(detail.createdAt).toLocaleString()}</Row>
                 <Row label="Wallet" wide>
@@ -333,6 +345,7 @@ export function ApplicationsTab({ selfAddress }: { selfAddress: string }) {
                     <span className="admin-detail-pre">{detail.kycNote}</span>
                   </Row>
                 )}
+                {detail.autoApproved && <Row label="Reviewed by">Auto-approval (testing)</Row>}
                 {detail.reviewNote && <Row label="Review note" wide>{detail.reviewNote}</Row>}
                 {detail.kycVerifiedAt && <Row label="KYC verified at">{new Date(detail.kycVerifiedAt).toLocaleString()}</Row>}
               </dl>

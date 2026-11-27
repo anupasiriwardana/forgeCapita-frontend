@@ -110,7 +110,16 @@ export function ShadowWalletsTab() {
   const columns: ReadonlyArray<DataTableColumn<StaffShadowWalletDto>> = [
     { key: "address", header: "Shadow wallet", cell: (w) => <AddressChip address={w.address} /> },
     { key: "founder", header: "Founder", cell: (w) => <AddressChip address={w.founderWallet} /> },
-    { key: "status", header: "Status", cell: (w) => <StatusPill tone={toneFromBadge(badgeClass(w.status))}>{statusLabel(w.status)}</StatusPill> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (w) => (
+        <div className="inline-actions">
+          <StatusPill tone={toneFromBadge(badgeClass(w.status))}>{statusLabel(w.status)}</StatusPill>
+          {w.autoApproved && <StatusPill tone="info">Auto-approved</StatusPill>}
+        </div>
+      ),
+    },
     { key: "created", header: "Requested", numeric: true, cell: (w) => <RelativeTime iso={w.createdAt} /> },
     {
       key: "review",

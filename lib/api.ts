@@ -298,6 +298,23 @@ export function getMinimumGoal(chainId: number, signal?: AbortSignal): Promise<M
   return apiFetch<MinimumGoalDto>(`/gas/${encodeURIComponent(String(chainId))}/minimum-goal`, { signal });
 }
 
+export type FounderApprovalMode = "auto" | "manual";
+
+export interface SettingsDto {
+  /** "auto": founder applications and shadow wallets are approved without review (testing only). */
+  founderApproval: FounderApprovalMode;
+}
+
+/** Public settings. Falls back to "manual" (the safe default UI) when the API cannot be read. */
+export async function getSettings(signal?: AbortSignal): Promise<SettingsDto> {
+  try {
+    const data = await apiFetch<{ founderApproval?: unknown }>("/settings", { signal });
+    return { founderApproval: data.founderApproval === "auto" ? "auto" : "manual" };
+  } catch {
+    return { founderApproval: "manual" };
+  }
+}
+
 export interface LaunchDraftDto {
   id: string;
   status: LaunchDraftStatus;
@@ -483,6 +500,8 @@ export interface ApplicationDto {
   reviewNote: string | null;
   reviewedAt: string | null;
   kycVerifiedAt: string | null;
+  /** Approved by the server without review (testing mode); reviewer fields are null. */
+  autoApproved?: boolean;
   createdAt: string;
   updatedAt: string;
   userId?: string;
@@ -664,6 +683,8 @@ export interface ShadowWalletDto {
   reviewNote: string | null;
   projectId: string | null;
   reserved: boolean;
+  /** Approved by the server without review (testing mode). */
+  autoApproved?: boolean;
 }
 
 export interface FounderMeDto {
@@ -680,6 +701,8 @@ export interface StaffShadowWalletDto {
   founderWallet: string;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  /** Approved by the server without review (testing mode); reviewedBy is null. */
+  autoApproved?: boolean;
   createdAt: string;
 }
 

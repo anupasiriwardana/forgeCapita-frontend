@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AUTO_APPROVAL_MIN_MS, AutoApprovalDialog, minDelay } from "@/components/AutoApprovalDialog";
 import { ShadowWalletInfo } from "@/components/InfoDialog";
 import { AddressChip } from "@/components/ui/AddressChip";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { toast } from "@/lib/toast";
+import { useFounderAutoApproval } from "@/lib/useSettings";
 import { describeFounderError, requestShadowWallet, shortAddr, type FounderMeDto, type ShadowWalletDto } from "@/lib/api";
 import { chainName } from "@/config/chains";
 
@@ -68,6 +70,8 @@ export function WalletsSection({ me, onChanged }: { me: FounderMeDto; onChanged:
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const autoApproval = useFounderAutoApproval();
+  const [autoDialogOpen, setAutoDialogOpen] = useState(false);
   const hasPending = me.wallets.some((w) => w.status === "pending");
   const trimmed = value.trim();
   const valid = ADDRESS_REGEX.test(trimmed);
@@ -77,11 +81,19 @@ export function WalletsSection({ me, onChanged }: { me: FounderMeDto; onChanged:
     setBusy(true);
     setError("");
     try {
-      await requestShadowWallet(trimmed);
+      if (autoApproval) {
+        setAutoDialogOpen(true);
+        await Promise.all([requestShadowWallet(trimmed), minDelay(AUTO_APPROVAL_MIN_MS)]);
+        setAutoDialogOpen(false);
+        toast.success("Shadow wallet approved");
+      } else {
+        await requestShadowWallet(trimmed);
+        toast.success("Shadow wallet requested", { description: "Staff will review the address." });
+      }
       setValue("");
-      toast.success("Shadow wallet requested", { description: "Staff will review the address." });
       onChanged();
     } catch (err) {
+      setAutoDialogOpen(false);
       const message = describeFounderError(err, "Could not submit the request");
       setError(message);
       toast.error(message);
@@ -94,6 +106,9 @@ export function WalletsSection({ me, onChanged }: { me: FounderMeDto; onChanged:
 
   return (
     <section id="wallets" className="section-stack">
+      {autoApproval && (
+        <InlineAlert tone="info">Auto-approval is on for testing. Shadow wallets are approved without manual review.</InlineAlert>
+      )}
       <Card>
         <CardHeader title="Your shadow wallets" subtitle="Each approved wallet can be bound to one project." />
         <CardBody style={{ paddingLeft: 0, paddingRight: 0, paddingBottom: 4 }}>
@@ -145,6 +160,7 @@ export function WalletsSection({ me, onChanged }: { me: FounderMeDto; onChanged:
           </div>
         </CardBody>
       </Card>
+      <AutoApprovalDialog open={autoDialogOpen} />
     </section>
   );
 }

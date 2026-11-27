@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { LogIn, Plus, X } from "lucide-react";
 import { useAuth } from "@/components/web3/AuthProvider";
+import { AUTO_APPROVAL_MIN_MS, AutoApprovalDialog, minDelay } from "@/components/AutoApprovalDialog";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,6 +13,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { toast } from "@/lib/toast";
+import { useFounderAutoApproval } from "@/lib/useSettings";
 import {
   describeApiError,
   fetchMyApplication,
@@ -115,7 +117,9 @@ function validate(f: FormState): string | null {
 }
 
 export default function ApplyPage() {
-  const { user, role, loading, signIn } = useAuth();
+  const { user, role, loading, signIn, refreshSession } = useAuth();
+  const autoApproval = useFounderAutoApproval();
+  const [autoDialogOpen, setAutoDialogOpen] = useState(false);
   const [application, setApplication] = useState<ApplicationDto | null>(null);
   const [fetchedFor, setFetchedFor] = useState<string | undefined>(undefined);
   const [loadError, setLoadError] = useState("");
@@ -168,12 +172,22 @@ export default function ApplyPage() {
         kycNote: form.kycNote.trim(),
       };
       try {
-        await submitApplication(body);
-        toast.success("Application submitted", { description: "Staff will review it." });
+        if (autoApproval) {
+          setAutoDialogOpen(true);
+          await Promise.all([submitApplication(body), minDelay(AUTO_APPROVAL_MIN_MS)]);
+          setAutoDialogOpen(false);
+          toast.success("Application approved");
+          // The server promoted the role without revoking the session; re-read it so the founder menu appears.
+          await refreshSession();
+        } else {
+          await submitApplication(body);
+          toast.success("Application submitted", { description: "Staff will review it." });
+        }
         setForm(EMPTY_FORM);
         setFetchedFor(undefined);
         setReloadKey((k) => k + 1);
       } catch (err) {
+        setAutoDialogOpen(false);
         const message = describeApiError(err, "Could not submit the application");
         setFormError(message);
         toast.error(message);
@@ -181,7 +195,7 @@ export default function ApplyPage() {
         setSending(false);
       }
     },
-    [form, sending],
+    [form, sending, autoApproval, refreshSession],
   );
 
   const set = (key: TextKey) => (e: { target: { value: string } }) =>
@@ -230,6 +244,9 @@ export default function ApplyPage() {
     content = (
       <div className="section-stack">
         {loadError && <InlineAlert tone="danger">{loadError}</InlineAlert>}
+        {autoApproval && showForm && (
+          <InlineAlert tone="info">Auto-approval is on for testing. Applications are approved without manual review.</InlineAlert>
+        )}
         {application?.status === "approved" && <InlineAlert tone="success">You are an approved founder.</InlineAlert>}
         {application?.status === "pending" && <InlineAlert tone="warning">Your application is pending review.</InlineAlert>}
         {application && <StatusCard app={application} />}
@@ -352,6 +369,7 @@ export default function ApplyPage() {
         </div>
       </div>
       {content}
+      <AutoApprovalDialog open={autoDialogOpen} />
     </div>
   );
 }
