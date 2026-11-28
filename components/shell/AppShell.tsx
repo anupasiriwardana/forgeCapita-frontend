@@ -9,7 +9,7 @@ import { AppSidebar } from "@/components/shell/AppSidebar";
 import { Footer } from "@/components/shell/Footer";
 import { PendingTopBar, PublicTopBar } from "@/components/shell/PublicTopBar";
 import { ChainIndicator, SessionControls, useSignInLanding } from "@/components/shell/TopBarParts";
-import { pageTitle } from "@/components/shell/navConfig";
+import { isPublicOnlyPath, pageTitle } from "@/components/shell/navConfig";
 import { cx } from "@/components/ui/cx";
 
 const COLLAPSE_KEY = "forgecapita.sidebar.collapsed";
@@ -56,9 +56,10 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
 
   const closeDrawer = useCallback(() => setOpen(false), []);
 
-  if (!user) {
+  // Marketing pages keep the public layout for everyone; signed-in users get a dashboard link in the bar.
+  if (!user || isPublicOnlyPath(pathname)) {
     // A wallet is (re)connecting and its session is still being checked: a session may exist.
-    const sessionPending = loading && !authResolved && status !== "disconnected";
+    const sessionPending = !user && loading && !authResolved && status !== "disconnected";
     return (
       <>
         {sessionPending ? <PendingTopBar /> : <PublicTopBar />}

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { LayoutDashboard, Menu } from "lucide-react";
+import { useAuth } from "@/components/web3/AuthProvider";
 import { BrandLink, SessionControls } from "@/components/shell/TopBarParts";
-import { isActive } from "@/components/shell/navConfig";
+import { isActive, roleHome } from "@/components/shell/navConfig";
+import { ButtonLink } from "@/components/ui/Button";
 import { Dialog, DialogContent } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cx } from "@/components/ui/cx";
@@ -16,7 +18,7 @@ const ITEMS: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/about", label: "About" },
 ];
 
-function MobileMenu({ pathname }: { pathname: string }): React.ReactElement {
+function MobileMenu({ pathname, dashboardHref }: { pathname: string; dashboardHref: string | null }): React.ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -39,6 +41,17 @@ function MobileMenu({ pathname }: { pathname: string }): React.ReactElement {
               </Link>
             );
           })}
+          {dashboardHref && (
+            <ButtonLink
+              href={dashboardHref}
+              onClick={() => setOpen(false)}
+              size="sm"
+              className="shell-menu-dashboard"
+              leftIcon={<LayoutDashboard size={16} aria-hidden="true" />}
+            >
+              Go to dashboard
+            </ButtonLink>
+          )}
         </nav>
       </DialogContent>
     </Dialog>
@@ -47,6 +60,8 @@ function MobileMenu({ pathname }: { pathname: string }): React.ReactElement {
 
 export function PublicTopBar(): React.ReactElement {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const dashboardHref = user ? roleHome(user.role) : null;
   return (
     <header className="shell-topbar shell-sticky">
       <div className="shell-bar shell-bar-public">
@@ -59,8 +74,18 @@ export function PublicTopBar(): React.ReactElement {
           ))}
         </nav>
         <div className="shell-bar-actions">
+          {dashboardHref && (
+            <ButtonLink
+              href={dashboardHref}
+              size="sm"
+              className="shell-dashboard-btn"
+              leftIcon={<LayoutDashboard size={16} aria-hidden="true" />}
+            >
+              Go to dashboard
+            </ButtonLink>
+          )}
           <SessionControls />
-          <MobileMenu pathname={pathname} />
+          <MobileMenu pathname={pathname} dashboardHref={dashboardHref} />
         </div>
       </div>
     </header>

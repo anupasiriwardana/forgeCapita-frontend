@@ -9,6 +9,7 @@ import { useAccount } from "wagmi";
 import { useAuth } from "@/components/web3/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
+import { roleHome } from "@/components/shell/navConfig";
 import { chainName } from "@/config/chains";
 import { WALLET_CANCELLED_MESSAGE } from "@/lib/walletErrors";
 
@@ -43,7 +44,7 @@ export function ChainIndicator(): React.ReactElement | null {
 
 /**
  * Set while a sign-in started from the shell button is in flight. Module level because the public top bar
- * (and its SessionControls) unmounts as soon as the session appears, before signIn() resolves.
+ * (and its SessionControls) may unmount as soon as the session appears, before signIn() resolves.
  */
 let signInLandingPending = false;
 
@@ -55,7 +56,7 @@ export function useSignInLanding(): void {
   useEffect(() => {
     if (!user || !signInLandingPending) return;
     signInLandingPending = false;
-    router.push(user.role === "staff" || user.role === "admin" ? "/admin/applications" : "/portfolio");
+    router.push(roleHome(user.role));
   }, [user, router]);
 }
 

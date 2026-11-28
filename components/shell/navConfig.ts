@@ -103,6 +103,18 @@ export function buildGroups(role: string): NavGroup[] {
   return groups;
 }
 
+/** Landing page for a signed-in role: staff and admin start on applications, everyone else on the portfolio. */
+export function roleHome(role: string): string {
+  return role === "staff" || role === "admin" ? "/admin/applications" : "/portfolio";
+}
+
+const PUBLIC_ONLY_PATHS: ReadonlySet<string> = new Set(["/", "/about", "/how-it-works"]);
+
+/** Marketing pages that always use the public layout, even for signed-in users. */
+export function isPublicOnlyPath(pathname: string): boolean {
+  return PUBLIC_ONLY_PATHS.has(pathname);
+}
+
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

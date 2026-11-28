@@ -604,6 +604,7 @@ textarea.input-field { resize: vertical; min-height: 100px; }
 }
 .shell-public-menu-btn { display: none; }
 .shell-menu-list { display: flex; flex-direction: column; gap: 2px; }
+.shell-menu-dashboard { margin-top: 8px; }
 
 .shell-chain {
   display: inline-flex;
@@ -720,7 +721,7 @@ textarea.input-field { resize: vertical; min-height: 100px; }
   .shell-sidebar.shell-open { transform: translateX(0); box-shadow: var(--shadow-lg); }
   .shell-content, .shell-content.shell-content-collapsed { margin-left: 0; }
   .shell-hamburger, .shell-public-menu-btn { display: inline-flex; }
-  .shell-nav-public { display: none; }
+  .shell-nav-public, .shell-dashboard-btn { display: none; }
   .shell-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, 0.55); }
   .shell-collapse-btn { display: none !important; }
   .shell-bar { padding: 0 16px; gap: 12px; }
